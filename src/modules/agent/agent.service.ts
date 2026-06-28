@@ -231,6 +231,9 @@ export class AgentService {
       },
       async (span) => {
         try {
+          const controller = new AbortController();
+          const connectionTimeoutMs = 300_000; // 5 min for initial DeepSeek processing
+          const timeoutId = setTimeout(() => controller.abort(), connectionTimeoutMs);
           const upstreamResponse = await fetch(runtimeUrl, {
             method: 'POST',
             headers: {
@@ -238,7 +241,9 @@ export class AgentService {
               Accept: 'text/event-stream',
             },
             body: JSON.stringify(this.createChatBody(input)),
+            signal: controller.signal,
           });
+          clearTimeout(timeoutId);
 
           span.setAttribute('http.response.status_code', upstreamResponse.status);
           if (!upstreamResponse.ok || !upstreamResponse.body) {
